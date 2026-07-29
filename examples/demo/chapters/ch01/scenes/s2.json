@@ -1,0 +1,16 @@
+{
+  "id": "s2",
+  "title": "天台",
+  "lines": [
+    { "type": "direction", "note": "bg assets/backgrounds/rooftop.svg" },
+    { "type": "narration", "text": "傍晚的天台，风比想象中温柔。" },
+    { "type": "direction", "note": "show yuki center smile" },
+    {
+      "type": "dialogue",
+      "characterId": "yuki",
+      "text": "谢谢你今天……不管怎样，这句话我一定要在这里说。",
+      "emotion": "smile",
+      "perform": { "position": "center", "expression": "smile" }
+    }
+  ]
+}

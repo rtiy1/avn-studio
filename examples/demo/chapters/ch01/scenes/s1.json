@@ -1,0 +1,17 @@
+{
+  "id": "s1",
+  "title": "放学后的教室",
+  "lines": [
+    { "type": "direction", "note": "bg assets/backgrounds/classroom.svg" },
+    { "type": "narration", "text": "夕阳把教室染成橘色，值日表在风里轻轻晃。" },
+    { "type": "direction", "note": "show yuki center normal" },
+    {
+      "type": "dialogue",
+      "characterId": "yuki",
+      "text": "……那个……今天放学，可以陪我去个地方吗？",
+      "emotion": "normal",
+      "perform": { "position": "center", "expression": "normal" }
+    },
+    { "type": "narration", "text": "她攥着书包带，眼睛却看向窗外的天台方向。" }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "chapterId": "ch01",
+  "nodes": [
+    { "id": "n_s1", "type": "scene", "sceneId": "s1" },
+    {
+      "id": "n_choice",
+      "type": "choice",
+      "prompt": "放学后，要陪小雪去天台吗？",
+      "options": [
+        {
+          "text": "当然，一起去吧",
+          "effects": [{ "var": "affection.yuki", "op": "add", "value": 1 }],
+          "toEdgeId": "e_choice_yes"
+        },
+        {
+          "text": "今天有点事，先回家了",
+          "effects": [],
+          "toEdgeId": "e_choice_no"
+        }
+      ]
+    },
+    { "id": "n_s2", "type": "scene", "sceneId": "s2" },
+    {
+      "id": "n_branch",
+      "type": "branch",
+      "conditions": [
+        { "expr": "affection.yuki >= 1", "toEdgeId": "e_branch_good" },
+        { "expr": "affection.yuki < 1", "toEdgeId": "e_branch_normal" }
+      ]
+    },
+    { "id": "n_end_good", "type": "ending", "endingId": "good", "title": "天台的约定" },
+    { "id": "n_end_normal", "type": "ending", "endingId": "normal", "title": "平凡的放学路" }
+  ],
+  "edges": [
+    { "id": "e_s1_choice", "from": "n_s1", "to": "n_choice" },
+    { "id": "e_choice_yes", "from": "n_choice", "to": "n_s2", "label": "一起去" },
+    { "id": "e_choice_no", "from": "n_choice", "to": "n_s2", "label": "先回家" },
+    { "id": "e_s2_branch", "from": "n_s2", "to": "n_branch" },
+    { "id": "e_branch_good", "from": "n_branch", "to": "n_end_good" },
+    { "id": "e_branch_normal", "from": "n_branch", "to": "n_end_normal" }
+  ],
+  "variables": [{ "name": "affection.yuki", "type": "number", "initial": 0 }]
+}

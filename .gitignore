@@ -1,0 +1,22 @@
+# dependencies
+node_modules/
+
+# build outputs
+dist/
+*.tsbuildinfo
+
+# test / coverage
+coverage/
+
+# editor & OS
+.DS_Store
+.idea/
+.vscode/
+
+# logs
+*.log
+pnpm-debug.log*
+
+# local env
+.env
+.env.*
