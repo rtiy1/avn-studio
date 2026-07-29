@@ -1,0 +1,28 @@
+{
+  "name": "@avn-studio/player",
+  "version": "0.1.0",
+  "description": "avn-studio H5 播放器运行时：零依赖 vanilla TS 剧情执行机与最小 DOM 渲染器（MIT）",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./player.iife.js": "./dist/player.iife.js",
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "src", "LICENSE"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && esbuild src/global.ts --bundle --format=iife --global-name=AVNPlayer --outfile=dist/player.iife.js --minify --target=es2020 --banner:js=\"/*! @avn-studio/player | MIT License | https://github.com/avn-studio */\"",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}

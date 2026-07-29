@@ -1,0 +1,22 @@
+{
+  "name": "avn-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "开源 AI 视觉小说创作工作台（AI Visual Novel Studio）Monorepo",
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@11.17.0",
+  "scripts": {
+    "build": "pnpm -r run build",
+    "test": "pnpm -r run build && pnpm -r run test",
+    "typecheck": "pnpm -r run typecheck"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}

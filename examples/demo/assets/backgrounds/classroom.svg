@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7b267"/>
+      <stop offset="1" stop-color="#f4845f"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#sky)"/>
+  <rect x="0" y="520" width="1280" height="200" fill="#8d6a4f"/>
+  <g fill="#fff" opacity="0.85">
+    <rect x="120" y="120" width="300" height="220" rx="6"/>
+    <rect x="860" y="120" width="300" height="220" rx="6"/>
+  </g>
+  <g fill="#f7b267" opacity="0.9">
+    <rect x="135" y="135" width="130" height="90"/>
+    <rect x="275" y="135" width="130" height="90"/>
+    <rect x="135" y="235" width="130" height="90"/>
+    <rect x="275" y="235" width="130" height="90"/>
+    <rect x="875" y="135" width="130" height="90"/>
+    <rect x="1015" y="135" width="130" height="90"/>
+    <rect x="875" y="235" width="130" height="90"/>
+    <rect x="1015" y="235" width="130" height="90"/>
+  </g>
+  <g fill="#6b4f3a">
+    <rect x="480" y="420" width="320" height="16"/>
+    <rect x="500" y="436" width="60" height="100"/>
+    <rect x="720" y="436" width="60" height="100"/>
+  </g>
+  <text x="640" y="680" fill="#fff" font-size="28" font-family="sans-serif" text-anchor="middle" opacity="0.7">教室（占位背景）</text>
+</svg>

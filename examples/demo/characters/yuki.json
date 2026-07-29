@@ -1,0 +1,11 @@
+{
+  "id": "yuki",
+  "name": "小雪",
+  "appearance": "黑色长发，浅蓝色发卡",
+  "personality": "内向但坚定",
+  "catchphrase": "……那个……",
+  "portraits": {
+    "normal": "assets/portraits/yuki_normal.svg",
+    "smile": "assets/portraits/yuki_smile.svg"
+  }
+}
