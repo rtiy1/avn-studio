@@ -11,11 +11,14 @@
 export interface Perform {
   position?: 'left' | 'center' | 'right';
   expression?: string;
-  enter?: string;
-  exit?: string;
+  enter?: string; // none|fadeIn|slideLeft|slideRight|bounce
+  exit?: string; // none|fadeOut|slideLeft|slideRight
+  bg?: string; // 背景切换（素材相对路径），配合 transition 使用
   bgm?: string;
+  bgmLoop?: boolean; // 缺省视为循环
   sfx?: string;
-  transition?: string;
+  transition?: string; // instant|fade|dissolve
+  voice?: string; // 已生成配音的音频资产路径
 }
 
 export type Line =

@@ -1,4 +1,12 @@
 import type { Runtime } from './runtime.js';
+import {
+  createAudioController,
+  PERFORM_CSS,
+  playEnter,
+  playExit,
+  resolveExpressionSrc,
+  switchBackground,
+} from './perform-renderer.js';
 import type {
   ChoiceShownEvent,
   CompiledStory,
@@ -16,7 +24,7 @@ import type {
  *   bg <assetPath>                     切换背景
  *   show <characterId> [pos] [expr]    显示立绘（pos: left|center|right，默认 center）
  *   hide <characterId>                 隐藏立绘
- * 其余指示（bgm/sfx 等）当前忽略。
+ * 对白行的 perform 字段（位置/表情/入退场动画/背景转场/BGM/SFX）由 perform-renderer 执行。
  */
 
 const STYLE_ID = 'avn-player-style';
@@ -48,11 +56,11 @@ export interface RendererHandle {
 }
 
 export function mountRenderer(container: HTMLElement, runtime: Runtime, story: CompiledStory): RendererHandle {
-  // 注入样式（幂等）
+  // 注入样式（幂等），含演出动画关键帧
   if (!document.getElementById(STYLE_ID)) {
     const style = document.createElement('style');
     style.id = STYLE_ID;
-    style.textContent = CSS;
+    style.textContent = CSS + PERFORM_CSS;
     document.head.appendChild(style);
   }
 
@@ -76,11 +84,18 @@ export function mountRenderer(container: HTMLElement, runtime: Runtime, story: C
 
   const assetUrl = (rel: string): string => story.assets[rel] ?? rel;
   const portraitEls = new Map<string, HTMLImageElement>();
+  const audio = createAudioController();
+  const assetPaths = Object.keys(story.assets);
 
-  const showPortrait = (characterId: string, pos: string, expression?: string): void => {
+  const showPortrait = (characterId: string, pos: string, expression?: string): HTMLImageElement | undefined => {
     const character = story.characters?.[characterId];
-    const src = character?.portraits?.[expression ?? 'normal'] ?? Object.values(character?.portraits ?? {})[0];
-    if (!src) return;
+    const src = resolveExpressionSrc({
+      characterId,
+      ...(expression !== undefined ? { expression } : {}),
+      ...(character?.portraits !== undefined ? { portraits: character.portraits } : {}),
+      assetPaths,
+    });
+    if (src === undefined) return undefined;
     let img = portraitEls.get(characterId);
     if (!img) {
       img = el('img', 'avn-portrait') as HTMLImageElement;
@@ -90,11 +105,20 @@ export function mountRenderer(container: HTMLElement, runtime: Runtime, story: C
     }
     img.src = assetUrl(src);
     img.dataset['pos'] = pos;
+    return img;
   };
 
   const hidePortrait = (characterId: string): void => {
     portraitEls.get(characterId)?.remove();
     portraitEls.delete(characterId);
+  };
+
+  /** 带退场动画的隐藏：先移出索引，动画结束后移除 DOM */
+  const exitPortrait = (characterId: string, exit?: string): void => {
+    const img = portraitEls.get(characterId);
+    portraitEls.delete(characterId);
+    if (!img) return;
+    playExit(img, exit, () => img.remove());
   };
 
   const applyDirection = (note: string): void => {
@@ -107,17 +131,22 @@ export function mountRenderer(container: HTMLElement, runtime: Runtime, story: C
     } else if (cmd === 'hide' && args[0]) {
       hidePortrait(args[0]);
     }
-    // bgm/sfx 等指示暂不处理
+    // bgm/sfx 等指示改由 perform 字段承担
   };
 
   const applyPerform = (characterId: string, perform?: Perform): void => {
     if (!perform) return;
+    if (perform.bg !== undefined) switchBackground(bg, assetUrl(perform.bg), perform.transition);
+    if (perform.bgm !== undefined) audio.playBgm(assetUrl(perform.bgm), perform.bgmLoop !== false);
+    if (perform.sfx !== undefined) audio.playSfx(assetUrl(perform.sfx));
+    if (perform.voice !== undefined) audio.playVoice(assetUrl(perform.voice));
     if (perform.exit !== undefined) {
-      hidePortrait(characterId);
+      exitPortrait(characterId, perform.exit);
       return;
     }
     if (perform.position !== undefined || perform.expression !== undefined || perform.enter !== undefined) {
-      showPortrait(characterId, perform.position ?? 'center', perform.expression);
+      const img = showPortrait(characterId, perform.position ?? 'center', perform.expression);
+      if (img !== undefined) playEnter(img, perform.enter);
     }
   };
 
@@ -186,6 +215,7 @@ export function mountRenderer(container: HTMLElement, runtime: Runtime, story: C
     destroy(): void {
       dialog.removeEventListener('click', onClick);
       bg.removeEventListener('click', onClick);
+      audio.stop();
       root.remove();
     },
   };

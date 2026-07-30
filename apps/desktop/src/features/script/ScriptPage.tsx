@@ -4,6 +4,8 @@ import { useProjectStore } from '../../stores/projectStore';
 import { useUiStore } from '../../stores/uiStore';
 import { genId, type ChapterData, type CharacterEx } from '../../storage/types';
 import { buildContext } from '../../services/context-assembler';
+import { PerformEditor } from './PerformEditor';
+import { performCount, performSummary } from './perform-edit';
 import {
   continueScene,
   rewriteLines,
@@ -270,12 +272,14 @@ function LineBlock(props: {
   onMove: (dir: -1 | 1) => void;
 }) {
   const { line, characters } = props;
+  const [showPerform, setShowPerform] = useState(false);
   const meta = LINE_META[line.type];
   const character = line.type === 'dialogue' ? characters.find((c) => c.id === line.characterId) : undefined;
   const emotionOptions =
     line.type === 'dialogue'
       ? [...new Set([...(character?.emotionTags ?? []), ...(line.emotion ? [line.emotion] : [])])]
       : [];
+  const nPerform = line.type === 'dialogue' ? performCount(line.perform) : 0;
 
   return (
     <div className={`card p-3 ${props.checked ? 'border-accent-500/60' : ''}`}>
@@ -314,6 +318,19 @@ function LineBlock(props: {
           </>
         )}
         <span className="ml-auto flex gap-0.5 text-ink-400">
+          {line.type === 'dialogue' && (
+            <button
+              className={`mr-1 rounded border px-1.5 text-[10px] ${
+                showPerform || nPerform > 0
+                  ? 'border-accent-500/40 text-accent-400'
+                  : 'border-ink-700 hover:text-ink-100'
+              }`}
+              title="演出编排（立绘/动画/背景/音频）"
+              onClick={() => setShowPerform((v) => !v)}
+            >
+              演出{nPerform > 0 ? ` ${nPerform}` : ''} {showPerform ? '▾' : '▸'}
+            </button>
+          )}
           <button className="hover:text-ink-100" title="上移" onClick={() => props.onMove(-1)}>
             ↑
           </button>
@@ -339,6 +356,19 @@ function LineBlock(props: {
           placeholder={line.type === 'dialogue' ? '台词…' : '旁白叙述…'}
           onChange={(e) => props.onChange({ ...line, text: e.target.value })}
         />
+      )}
+      {/* 折叠态演出摘要 chips */}
+      {line.type === 'dialogue' && !showPerform && nPerform > 0 && (
+        <div className="mt-1.5 flex flex-wrap gap-1">
+          {performSummary(line.perform).map((chip) => (
+            <span key={chip} className="rounded bg-ink-800/80 px-1.5 py-0.5 text-[10px] text-ink-300">
+              {chip}
+            </span>
+          ))}
+        </div>
+      )}
+      {line.type === 'dialogue' && showPerform && (
+        <PerformEditor line={line} character={character} onChange={props.onChange} />
       )}
     </div>
   );
