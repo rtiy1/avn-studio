@@ -38,4 +38,14 @@ export type { ExportTarget, ExportTargetOptions } from './targets/types.js';
 export { compileProjectInput, collectProjectIssues } from './compile-core.js';
 export type { ChapterInput, ProjectInput, CompileCoreOutput } from './compile-core.js';
 export { renderIndexHtml } from './html.js';
+// 反向导入（技术方案 §6.4）：WebGAL / Ren'Py 工程 → 领域模型
+export {
+  detectEngine,
+  detectEngineFromPaths,
+  importRenpy,
+  importRenpyFiles,
+  importWebGAL,
+  importWebGALFiles,
+} from './importers/index.js';
+export type { EngineKind, ImportReport, ImportResult, ImportSkippedLine } from './importers/index.js';
 export type { BundleContext, BundleOptions, CompileOutput, CompiledStory, ExportResult };
