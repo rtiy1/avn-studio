@@ -1,23 +1,18 @@
-import { cp, mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import type { GraphIssue } from '@avn-studio/core';
 import type { CompiledStory } from '@avn-studio/player';
-import { renderIndexHtml } from './html.js';
+import { h5Target, resolvePlayerBundle } from './targets/h5.js';
+import { TargetRegistry } from './targets/registry.js';
+import type { ExportResult } from './targets/types.js';
 
 /** 打包选项（技术方案 §3.4；outDir 为本实现新增的输出目录参数） */
 export interface BundleOptions {
-  target: 'h5'; // P1 再加 'renpy' | 'pc'
+  /** 导出目标 id（须已在 defaultTargetRegistry 注册），默认 'h5' */
+  target?: string;
   compressImages: boolean; // png → webp（本期未实现，见 TODO）
   splitAssets: boolean; // 大于阈值时资产分包按章懒加载（本期未实现，见 TODO）
   /** 输出目录，默认 <cwd>/avn-export */
   outDir?: string;
-}
-
-export interface ExportResult {
-  outputDir: string;
-  sizeBytes: number;
-  issues: GraphIssue[];
 }
 
 export interface BundleContext {
@@ -27,53 +22,36 @@ export interface BundleContext {
   issues: GraphIssue[];
 }
 
-const require = createRequire(import.meta.url);
-
-/** 定位 @avn-studio/player 构建出的 IIFE 单文件产物 */
-export function resolvePlayerBundle(): string {
-  return require.resolve('@avn-studio/player/player.iife.js');
-}
-
-async function dirSize(path: string): Promise<number> {
-  const entries = await readdir(path, { withFileTypes: true });
-  let total = 0;
-  for (const entry of entries) {
-    const abs = join(path, entry.name);
-    total += entry.isDirectory() ? await dirSize(abs) : (await stat(abs)).size;
-  }
-  return total;
-}
+/** 内置目标注册表：默认注册 h5；新导出目标（webgal/renpy/...）在此追加注册 */
+export const defaultTargetRegistry = new TargetRegistry();
+defaultTargetRegistry.register(h5Target);
 
 /**
- * 组装导出目录（技术方案 §3.4 bundle）：
- *   outDir/
- *   ├── index.html   （内联 story，双击可玩）
- *   ├── player.js    （@avn-studio/player IIFE 单文件，MIT）
- *   ├── story.json
- *   └── assets/...
+ * 组装导出产物（技术方案 §3.4 bundle / §6.1 插槽式目标）：
+ * 按 opts.target 解析已注册的 ExportTarget → validate → emit。
  */
 export async function bundleStory(
   story: CompiledStory,
   opts: BundleOptions,
   ctx: BundleContext,
 ): Promise<ExportResult> {
-  if (opts.target !== 'h5') throw new Error(`unsupported bundle target: ${String(opts.target)}`);
+  const target = defaultTargetRegistry.resolve(opts.target ?? 'h5');
   // TODO(webp)：opts.compressImages 为 true 时将 png/jpg 转 webp 并改写 story.assets 后缀
   // TODO(splitAssets)：opts.splitAssets 为 true 时按章节拆分资产实现懒加载
 
-  const outputDir = resolve(opts.outDir ?? join(process.cwd(), 'avn-export'));
-  await rm(outputDir, { recursive: true, force: true });
-  await mkdir(outputDir, { recursive: true });
-
-  await writeFile(join(outputDir, 'story.json'), JSON.stringify(story, null, 2), 'utf8');
-  await cp(resolvePlayerBundle(), join(outputDir, 'player.js'));
-  await writeFile(join(outputDir, 'index.html'), renderIndexHtml(story), 'utf8');
-
-  for (const [rel, src] of Object.entries(ctx.assetSources)) {
-    const target = join(outputDir, story.assets[rel] ?? rel);
-    await mkdir(dirname(target), { recursive: true });
-    await cp(src, target);
+  const targetIssues = target.validate(story);
+  const errors = targetIssues.filter((i) => i.level === 'error');
+  if (errors.length > 0) {
+    throw new Error(`target "${target.id}" rejected the story: ${errors.length} blocking issue(s)`);
   }
 
-  return { outputDir, sizeBytes: await dirSize(outputDir), issues: ctx.issues };
+  return target.emit(story, {
+    outDir: resolve(opts.outDir ?? join(process.cwd(), 'avn-export')),
+    includeAssets: true,
+    assetSources: ctx.assetSources,
+    issues: [...ctx.issues, ...targetIssues],
+  });
 }
+
+export { resolvePlayerBundle };
+export type { ExportResult };

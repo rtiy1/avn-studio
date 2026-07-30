@@ -1,6 +1,7 @@
 import type { CompiledStory } from '@avn-studio/player';
 import { compileProject, CompileError, type CompileOutput } from './compile.js';
-import { bundleStory, type BundleContext, type BundleOptions, type ExportResult } from './bundle.js';
+import { bundleStory, type BundleContext, type BundleOptions } from './bundle.js';
+import type { ExportResult } from './targets/types.js';
 
 /** 导出器接口。技术方案 §3.4 */
 export interface Exporter {
@@ -28,6 +29,10 @@ export function createExporter(): Exporter {
 }
 
 export { compileProject, CompileError, bundleStory };
+export { defaultTargetRegistry } from './bundle.js';
+export { TargetRegistry } from './targets/registry.js';
+export { h5Target } from './targets/h5.js';
+export type { ExportTarget, ExportTargetOptions } from './targets/types.js';
 export { compileProjectInput, collectProjectIssues } from './compile-core.js';
 export type { ChapterInput, ProjectInput, CompileCoreOutput } from './compile-core.js';
 export { renderIndexHtml } from './html.js';
