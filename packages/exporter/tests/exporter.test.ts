@@ -120,11 +120,11 @@ describe('Exporter.bundle', () => {
     expect(playerJs).toContain('MIT License');
   });
 
-  it('rejects non-h5 targets for now', async () => {
+  it('rejects unsupported targets', async () => {
     const exporter = createExporter();
     const story = await exporter.compile(demoDir);
     await expect(
-      exporter.bundle(story, { target: 'renpy' as unknown as 'h5', compressImages: false, splitAssets: false }),
+      exporter.bundle(story, { target: 'unknown_engine' as unknown as 'h5', compressImages: false, splitAssets: false }),
     ).rejects.toThrow(/unsupported bundle target/);
   });
 });
