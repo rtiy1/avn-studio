@@ -1,10 +1,10 @@
 import type { StoryGraph, GraphNode, GraphEdge } from './graph.js';
 import { collectVariables, validateCondition } from './expression.js';
 
-/** 图校验问题。技术方案 §3.3 */
+/** 图校验问题。技术方案 §3.3；target-compat 为导出目标兼容性告警（技术方案 §6.1 validate） */
 export type GraphIssue =
   | { level: 'error'; kind: 'dead-end' | 'unreachable' | 'dangling-edge' | 'bad-condition'; nodeId: string }
-  | { level: 'warning'; kind: 'ending-coverage' | 'unused-variable'; detail: string };
+  | { level: 'warning'; kind: 'ending-coverage' | 'unused-variable' | 'target-compat'; detail: string };
 
 /** 图校验器接口。技术方案 §3.3 */
 export interface GraphValidator {

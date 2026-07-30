@@ -11,6 +11,7 @@ const ISSUE_HINT: Record<GraphIssue['kind'], string> = {
   'bad-condition': '条件表达式语法错误',
   'ending-coverage': '结局覆盖不足',
   'unused-variable': '声明但从未使用的变量',
+  'target-compat': '导出目标兼容性问题（如角色名含目标引擎保留字符）',
 };
 
 /** 导出向导：validateForExport 校验（error 阻断）→ buildExportZip → 浏览器下载 */
