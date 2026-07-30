@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    @apply h-full;
+  }
+  body {
+    @apply bg-ink-950 text-ink-100 antialiased;
+    font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+  ::-webkit-scrollbar {
+    @apply h-2 w-2;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply rounded bg-ink-600;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-1 rounded-md px-3 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply btn bg-accent-500 text-white hover:bg-accent-600;
+  }
+  .btn-secondary {
+    @apply btn border border-ink-600 bg-ink-800 text-ink-200 hover:bg-ink-700;
+  }
+  .btn-ghost {
+    @apply btn text-ink-300 hover:bg-ink-800 hover:text-ink-100;
+  }
+  .btn-danger {
+    @apply btn border border-red-900/60 bg-red-950/40 text-red-300 hover:bg-red-900/40;
+  }
+  .input {
+    @apply w-full rounded-md border border-ink-600 bg-ink-900 px-2.5 py-1.5 text-sm text-ink-100 outline-none placeholder:text-ink-400 focus:border-accent-500;
+  }
+  .card {
+    @apply rounded-lg border border-ink-700 bg-ink-900 p-4;
+  }
+  .label {
+    @apply mb-1 block text-xs font-medium text-ink-300;
+  }
+}
+
+/* React Flow 深色主题微调 */
+.react-flow {
+  @apply bg-ink-950;
+}
+.react-flow__controls button {
+  @apply border-ink-700 bg-ink-800 text-ink-200;
+}
+.react-flow__controls button:hover {
+  @apply bg-ink-700;
+}
+.react-flow__minimap {
+  @apply bg-ink-900;
+}
+.react-flow__edge-path {
+  stroke: #6b7590;
+}
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke: #5e81f4;
+}
+.react-flow__edge-textbg {
+  fill: #171a24;
+}
+.react-flow__edge-text {
+  fill: #c3cad9;
+}
+.react-flow__attribution {
+  @apply bg-transparent text-ink-600;
+}

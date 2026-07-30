@@ -5,18 +5,14 @@ import {
   ProjectSchema,
   SceneSchema,
   StoryGraphSchema,
-  graphValidator,
+  type Character,
   type GraphIssue,
+  type Scene,
 } from '@avn-studio/core';
-import type { CompiledGraph, CompiledStory, Scene } from '@avn-studio/player';
+import type { CompiledStory } from '@avn-studio/player';
+import { CompileError, compileProjectInput, type ChapterInput } from './compile-core.js';
 
-/** 编译失败（存在 error 级校验问题或项目文件非法）时抛出，携带全部问题清单 */
-export class CompileError extends Error {
-  constructor(message: string, public readonly issues: GraphIssue[]) {
-    super(message);
-    this.name = 'CompileError';
-  }
-}
+export { CompileError };
 
 async function readJson(path: string): Promise<unknown> {
   return JSON.parse(await readFile(path, 'utf8')) as unknown;
@@ -64,83 +60,46 @@ export interface CompileOutput {
 
 /**
  * 编译项目文件夹 → 运行时数据（技术方案 §3.4 compile）：
- * 1. 校验每章 StoryGraph（复用 GraphValidator），存在 error 级问题时拒绝导出；
- * 2. 内联场景剧本到图（CompiledGraph.scenes）；
- * 3. 收集资产索引。
+ * 读盘 + Zod 校验后委托 compile-core（纯逻辑：图校验、场景内联）。
  */
 export async function compileProject(projectDir: string): Promise<CompileOutput> {
   const project = ProjectSchema.parse(await readJson(join(projectDir, 'project.json')));
 
-  // ---- 章节图 + 场景内联 ----
-  const graphs: Record<string, CompiledGraph> = {};
-  const allIssues: GraphIssue[] = [];
+  // ---- 章节图 + 场景 ----
   const chaptersDir = join(projectDir, 'chapters');
   const chapterIds = (await exists(chaptersDir))
     ? (await readdir(chaptersDir, { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name)
     : [];
-  if (!chapterIds.includes(project.entryChapter)) {
-    throw new CompileError(`entry chapter "${project.entryChapter}" not found under chapters/`, []);
-  }
 
+  const chapters: ChapterInput[] = [];
   for (const chapterId of chapterIds) {
     const chapterDir = join(chaptersDir, chapterId);
     const graph = StoryGraphSchema.parse(await readJson(join(chapterDir, 'graph.json')));
-    allIssues.push(...graphValidator.validate(graph));
 
-    const scenes: Record<string, Scene> = {};
+    const scenes: Scene[] = [];
     const scenesDir = join(chapterDir, 'scenes');
     if (await exists(scenesDir)) {
       for (const file of await readdir(scenesDir)) {
         if (!file.endsWith('.json')) continue; // TODO：支持 scenes/*.yaml（人类可读格式）
-        const scene = SceneSchema.parse(await readJson(join(scenesDir, file)));
-        scenes[scene.id] = scene;
+        scenes.push(SceneSchema.parse(await readJson(join(scenesDir, file))));
       }
     }
-    // 图引用的场景必须都已内联
-    for (const node of graph.nodes) {
-      if (node.type === 'scene' && !scenes[node.sceneId]) {
-        allIssues.push({ level: 'error', kind: 'dangling-edge', nodeId: node.id });
-      }
-    }
-    graphs[chapterId] = { ...graph, scenes };
-  }
-
-  const errors = allIssues.filter((i) => i.level === 'error');
-  if (errors.length > 0) {
-    throw new CompileError(`project has ${errors.length} blocking issue(s), export refused`, allIssues);
+    chapters.push({ id: chapterId, graph, scenes });
   }
 
   // ---- 角色 ----
-  const characters: CompiledStory['characters'] = {};
+  const characters: Character[] = [];
   const charactersDir = join(projectDir, 'characters');
   if (await exists(charactersDir)) {
     for (const file of await readdir(charactersDir)) {
       if (!file.endsWith('.json')) continue;
-      const character = CharacterSchema.parse(await readJson(join(charactersDir, file)));
-      characters[character.id] = {
-        id: character.id,
-        name: character.name,
-        ...(character.portraits ? { portraits: character.portraits } : {}),
-      };
+      characters.push(CharacterSchema.parse(await readJson(join(charactersDir, file))));
     }
   }
 
   // ---- 资产索引 ----
-  const { index: assets, assetSources } = await (async () => {
-    const { index, sources } = await collectAssets(join(projectDir, 'assets'), 'assets');
-    return { index, assetSources: sources };
-  })();
+  const { index: assets, sources: assetSources } = await collectAssets(join(projectDir, 'assets'), 'assets');
 
-  const story: CompiledStory = {
-    manifest: {
-      title: project.title,
-      version: project.version,
-      entryChapter: project.entryChapter,
-      aigcLabel: project.aigcLabel,
-    },
-    graphs,
-    assets,
-    characters,
-  };
-  return { story, issues: allIssues, assetSources };
+  const { story, issues } = compileProjectInput({ project, characters, chapters, assets });
+  return { story, issues, assetSources };
 }

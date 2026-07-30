@@ -1,5 +1,6 @@
 packages:
   - packages/*
+  - apps/*
 allowBuilds:
   esbuild: true
 # 宿主 glibc 较老（< 2.33），rollup 原生二进制无法加载，统一换用 wasm 版
