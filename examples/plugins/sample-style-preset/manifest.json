@@ -1,0 +1,9 @@
+{
+  "id": "community/sample-style-preset",
+  "name": "示例风格预设：水彩手绘",
+  "version": "0.1.0",
+  "type": "style-preset",
+  "entry": "index.ts",
+  "description": "演示插件目录结构与 scan → load → register 链路的最小示例",
+  "author": "avn-studio"
+}

@@ -3,6 +3,7 @@ import type { AdapterMeta, ImageGenAdapter, LLMAdapter, TTSAdapter } from '@avn-
 import { useRegistry, useSettingsStore } from '../../stores/settingsStore';
 import { PROVIDERS, type ProviderSpec } from '../../services/adapter-catalog';
 import { Badge, SectionTitle } from '../../shared/ui';
+import { PluginsTab } from './PluginsTab';
 
 const KIND_LABEL: Record<AdapterMeta['kind'], string> = {
   llm: '文本生成（LLM）',
@@ -11,12 +12,44 @@ const KIND_LABEL: Record<AdapterMeta['kind'], string> = {
   music: '音乐生成',
 };
 
-/** 设置页（BYOK）：按能力类别列出适配器目录，配置 / 设默认 / 测试连通 */
+const TABS = [
+  { id: 'models', label: '模型服务' },
+  { id: 'plugins', label: '插件' },
+] as const;
+type TabId = (typeof TABS)[number]['id'];
+
+/** 设置页：「模型服务」（BYOK 适配器目录）与「插件」（插件管理）两个 tab */
 export function SettingsPage() {
-  const kinds = [...new Set(PROVIDERS.map((p) => p.kind))];
+  const [tab, setTab] = useState<TabId>('models');
 
   return (
     <div className="h-full overflow-y-auto p-6">
+      <div className="mb-5 flex gap-1 border-b border-ink-800">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setTab(t.id)}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm transition-colors ${
+              tab === t.id
+                ? 'border-accent-400 text-accent-400'
+                : 'border-transparent text-ink-300 hover:text-ink-100'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === 'models' ? <ModelsTab /> : <PluginsTab />}
+    </div>
+  );
+}
+
+/** 「模型服务」tab（BYOK）：按能力类别列出适配器目录，配置 / 设默认 / 测试连通 */
+function ModelsTab() {
+  const kinds = [...new Set(PROVIDERS.map((p) => p.kind))];
+
+  return (
+    <div>
       <SectionTitle>模型服务（BYOK）</SectionTitle>
       <p className="mb-5 text-xs text-ink-400">
         密钥仅保存在本机（Web 模式存 IndexedDB；桌面版将迁移至 Stronghold 加密存储），不会上传任何服务器。
