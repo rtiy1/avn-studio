@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="900" viewBox="0 0 420 900">
+  <ellipse cx="210" cy="870" rx="150" ry="24" fill="#000" opacity="0.15"/>
+  <path d="M120 320 Q210 240 300 320 L320 640 Q210 700 100 640 Z" fill="#4a5a8a"/>
+  <circle cx="210" cy="220" r="92" fill="#f6d7c4"/>
+  <path d="M118 200 Q210 60 302 200 Q302 130 210 110 Q118 130 118 200 Z" fill="#2f3346"/>
+  <rect x="128" y="160" width="24" height="10" rx="4" fill="#7fb2e5"/>
+  <path d="M166 216 Q176 208 186 216" stroke="#2f3346" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M234 216 Q244 208 254 216" stroke="#2f3346" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M186 258 Q210 280 234 258" stroke="#c96d6d" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <circle cx="156" cy="248" r="10" fill="#f4a9a9" opacity="0.7"/>
+  <circle cx="264" cy="248" r="10" fill="#f4a9a9" opacity="0.7"/>
+  <text x="210" y="840" fill="#4a5a8a" font-size="26" font-family="sans-serif" text-anchor="middle">小雪 · smile（占位立绘）</text>
+</svg>
