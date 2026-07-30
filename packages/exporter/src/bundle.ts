@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import type { GraphIssue } from '@avn-studio/core';
 import type { CompiledStory } from '@avn-studio/player';
+import { renderIndexHtml } from './html.js';
 
 /** 打包选项（技术方案 §3.4；outDir 为本实现新增的输出目录参数） */
 export interface BundleOptions {
@@ -31,38 +32,6 @@ const require = createRequire(import.meta.url);
 /** 定位 @avn-studio/player 构建出的 IIFE 单文件产物 */
 export function resolvePlayerBundle(): string {
   return require.resolve('@avn-studio/player/player.iife.js');
-}
-
-/** JSON 内联进 <script> 时防止 </script> 提前闭合 */
-function inlineJson(json: string): string {
-  return json.replace(/<\//g, '<\\/');
-}
-
-function renderIndexHtml(story: CompiledStory): string {
-  const title = story.manifest.title;
-  return `<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>${escapeHtml(title)}</title>
-<style>html,body{margin:0;height:100%;background:#000}#app{width:100%;height:100%}</style>
-</head>
-<body>
-<div id="app"></div>
-<script src="player.js"></script>
-<script>
-// 故事数据同时以 story.json 提供；此处内联以支持 file:// 双击直接游玩
-window.__AVN_STORY__ = ${inlineJson(JSON.stringify(story))};
-AVNPlayer.mount(document.getElementById('app'), window.__AVN_STORY__);
-</script>
-</body>
-</html>
-`;
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]!);
 }
 
 async function dirSize(path: string): Promise<number> {
