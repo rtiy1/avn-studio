@@ -15,6 +15,7 @@ import {
 } from '../../services/script-ai';
 import { useRegistry } from '../../stores/settingsStore';
 import { dubScene, type DubProgress } from '../../services/tts-service';
+import { buildShowCgNote, isCgAsset } from '../workshop/cg';
 import { SectionTitle } from '../../shared/ui';
 
 /** 剧本工作区：章节/场景树 + 场景 Line 块编辑 + AI 面板（续写/改写/分支建议） */
@@ -344,12 +345,7 @@ function LineBlock(props: {
         </span>
       </div>
       {line.type === 'direction' ? (
-        <input
-          className="input font-mono text-xs"
-          value={line.note}
-          placeholder="bg assets/backgrounds/xx.svg ｜ show <角色id> center smile ｜ hide <角色id>"
-          onChange={(e) => props.onChange({ ...line, note: e.target.value })}
-        />
+        <DirectionEditor note={line.note} onChange={(note) => props.onChange({ ...line, note })} />
       ) : (
         <textarea
           className="input min-h-[42px] resize-y"
@@ -370,6 +366,40 @@ function LineBlock(props: {
       )}
       {line.type === 'dialogue' && showPerform && (
         <PerformEditor line={line} character={character} onChange={props.onChange} />
+      )}
+    </div>
+  );
+}
+
+/** 指示行编辑：自由文本 + 从 CG 素材库快捷插入 showCG 指令 */
+function DirectionEditor(props: { note: string; onChange: (note: string) => void }) {
+  const assets = useProjectStore((s) => s.assets);
+  const cgAssets = assets.filter((a) => isCgAsset(a.path));
+
+  return (
+    <div>
+      <input
+        className="input font-mono text-xs"
+        value={props.note}
+        placeholder="bg assets/backgrounds/xx.svg ｜ show <角色id> center smile ｜ hide <角色id> ｜ showCG assets/cg/xx.svg"
+        onChange={(e) => props.onChange(e.target.value)}
+      />
+      {cgAssets.length > 0 && (
+        <select
+          className="input mt-1.5 py-0.5 text-xs"
+          value=""
+          title="从 CG 素材库选择，覆写为 showCG 指令"
+          onChange={(e) => {
+            if (e.target.value) props.onChange(buildShowCgNote(e.target.value));
+          }}
+        >
+          <option value="">🖼️ 插入 CG 事件图（showCG）…</option>
+          {cgAssets.map((a) => (
+            <option key={a.path} value={a.path}>
+              {a.path}
+            </option>
+          ))}
+        </select>
       )}
     </div>
   );

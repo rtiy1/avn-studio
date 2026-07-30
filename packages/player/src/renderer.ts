@@ -24,7 +24,9 @@ import type {
  *   bg <assetPath>                     切换背景
  *   show <characterId> [pos] [expr]    显示立绘（pos: left|center|right，默认 center）
  *   hide <characterId>                 隐藏立绘
- * 对白行的 perform 字段（位置/表情/入退场动画/背景转场/BGM/SFX）由 perform-renderer 执行。
+ *   showCG <assetPath>                 全屏展示 CG 事件图（点击关闭并推进）
+ *   hideCG                             关闭 CG 事件图
+ * 对白行的 perform 字段（位置/表情/入退场动画/背景转场/BGM/SFX/CG）由 perform-renderer 执行。
  */
 
 const STYLE_ID = 'avn-player-style';
@@ -51,6 +53,23 @@ const CSS = `
 .avn-aigc{position:absolute;top:8px;right:10px;font-size:11px;color:rgba(255,255,255,.55);pointer-events:none}
 `;
 
+/** CG 事件图全屏覆盖层样式：高于背景/立绘/对话框，object-fit contain 完整展示 */
+export const CG_CSS = `
+.avn-cg{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.92);cursor:pointer}
+.avn-cg.avn-visible{display:flex}
+.avn-cg-img{width:100%;height:100%;object-fit:contain}
+`;
+
+export type CgDirective = { action: 'show'; path: string } | { action: 'hide' };
+
+/** 解析 CG 舞台指示：showCG <assetPath> / hideCG；非 CG 指示返回 null */
+export function parseCgDirective(note: string): CgDirective | null {
+  const [cmd, ...args] = note.trim().split(/\s+/);
+  if (cmd === 'showCG' && args[0]) return { action: 'show', path: args[0] };
+  if (cmd === 'hideCG') return { action: 'hide' };
+  return null;
+}
+
 export interface RendererHandle {
   destroy(): void;
 }
@@ -60,7 +79,7 @@ export function mountRenderer(container: HTMLElement, runtime: Runtime, story: C
   if (!document.getElementById(STYLE_ID)) {
     const style = document.createElement('style');
     style.id = STYLE_ID;
-    style.textContent = CSS + PERFORM_CSS;
+    style.textContent = CSS + CG_CSS + PERFORM_CSS;
     document.head.appendChild(style);
   }
 
@@ -73,8 +92,12 @@ export function mountRenderer(container: HTMLElement, runtime: Runtime, story: C
   const textBox = el('div', 'avn-text');
   dialog.append(nameBox, textBox);
   const choices = el('div', 'avn-choices');
+  const cgLayer = el('div', 'avn-cg');
+  const cgImg = el('img', 'avn-cg-img') as HTMLImageElement;
+  cgImg.alt = 'CG';
+  cgLayer.appendChild(cgImg);
   const ending = el('div', 'avn-ending');
-  root.append(bg, portraits, dialog, choices, ending);
+  root.append(bg, portraits, dialog, choices, cgLayer, ending);
   if (story.manifest.aigcLabel) {
     const label = el('div', 'avn-aigc');
     label.textContent = '本作品包含 AI 生成内容';
@@ -121,7 +144,38 @@ export function mountRenderer(container: HTMLElement, runtime: Runtime, story: C
     playExit(img, exit, () => img.remove());
   };
 
-  const applyDirection = (note: string): void => {
+  // ---- CG 事件图全屏覆盖 ----
+  let cgWaiting = false; // showCG 指示展示中：点击关闭后才推进剧情
+  const showCg = (path: string): void => {
+    cgImg.src = assetUrl(path);
+    cgLayer.classList.add('avn-visible');
+  };
+  const hideCg = (): void => {
+    cgLayer.classList.remove('avn-visible');
+    cgImg.removeAttribute('src');
+  };
+  const onCgClick = (ev: Event): void => {
+    ev.stopPropagation();
+    hideCg();
+    if (cgWaiting) {
+      cgWaiting = false;
+      runtime.next(); // 关闭 CG 回到正常视图并推进
+    }
+  };
+  cgLayer.addEventListener('click', onCgClick);
+
+  /** 执行舞台指示；返回 true 表示需等待用户交互（不自动推进） */
+  const applyDirection = (note: string): boolean => {
+    const cg = parseCgDirective(note);
+    if (cg) {
+      if (cg.action === 'show') {
+        showCg(cg.path);
+        cgWaiting = true;
+        return true;
+      }
+      hideCg();
+      return false;
+    }
     const [cmd, ...args] = note.trim().split(/\s+/);
     if (cmd === 'bg' && args[0]) {
       bg.src = assetUrl(args[0]);
@@ -132,10 +186,12 @@ export function mountRenderer(container: HTMLElement, runtime: Runtime, story: C
       hidePortrait(args[0]);
     }
     // bgm/sfx 等指示改由 perform 字段承担
+    return false;
   };
 
   const applyPerform = (characterId: string, perform?: Perform): void => {
     if (!perform) return;
+    if (perform.cg !== undefined) showCg(perform.cg); // 随对白展示，点击 CG 关闭回到正常视图
     if (perform.bg !== undefined) switchBackground(bg, assetUrl(perform.bg), perform.transition);
     if (perform.bgm !== undefined) audio.playBgm(assetUrl(perform.bgm), perform.bgmLoop !== false);
     if (perform.sfx !== undefined) audio.playSfx(assetUrl(perform.sfx));
@@ -152,8 +208,8 @@ export function mountRenderer(container: HTMLElement, runtime: Runtime, story: C
 
   const renderLine = (line: Line): void => {
     if (line.type === 'direction') {
-      applyDirection(line.note);
-      runtime.next(); // 舞台指示不等待点击，自动推进
+      const wait = applyDirection(line.note);
+      if (!wait) runtime.next(); // 舞台指示默认不等待点击自动推进；showCG 例外
       return;
     }
     if (line.type === 'dialogue') {
@@ -215,6 +271,7 @@ export function mountRenderer(container: HTMLElement, runtime: Runtime, story: C
     destroy(): void {
       dialog.removeEventListener('click', onClick);
       bg.removeEventListener('click', onClick);
+      cgLayer.removeEventListener('click', onCgClick);
       audio.stop();
       root.remove();
     },

@@ -17,6 +17,8 @@ export const PerformSchema = z.object({
   transition: z.string().optional(),
   /** 已生成配音的音频资产路径（TTS 产出，可选，向后兼容） */
   voice: z.string().optional(),
+  /** 增量扩展：CG 事件图资产路径（全屏覆盖展示，可选，向后兼容） */
+  cg: z.string().optional(),
 });
 export type Perform = z.infer<typeof PerformSchema>;
 
