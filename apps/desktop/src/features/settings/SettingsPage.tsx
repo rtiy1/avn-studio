@@ -131,14 +131,29 @@ function ProviderCard({ spec }: { spec: ProviderSpec }) {
         {spec.fields.map((field) => (
           <div key={field.key}>
             <label className="label">{field.label}</label>
-            <input
-              className="input"
-              type={field.type === 'password' ? 'password' : 'text'}
-              inputMode={field.type === 'number' ? 'numeric' : undefined}
-              placeholder={field.placeholder ?? ''}
-              value={form[field.key] ?? ''}
-              onChange={(e) => setForm((prev) => ({ ...prev, [field.key]: e.target.value }))}
-            />
+            {field.type === 'select' ? (
+              <select
+                className="input"
+                value={form[field.key] ?? ''}
+                onChange={(e) => setForm((prev) => ({ ...prev, [field.key]: e.target.value }))}
+              >
+                <option value="">{field.placeholder ? `默认（${field.placeholder}）` : '默认'}</option>
+                {(field.options ?? []).map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                className="input"
+                type={field.type === 'password' ? 'password' : 'text'}
+                inputMode={field.type === 'number' ? 'numeric' : undefined}
+                placeholder={field.placeholder ?? ''}
+                value={form[field.key] ?? ''}
+                onChange={(e) => setForm((prev) => ({ ...prev, [field.key]: e.target.value }))}
+              />
+            )}
             {errors[field.key] && <p className="mt-1 text-xs text-red-400">{errors[field.key]}</p>}
           </div>
         ))}

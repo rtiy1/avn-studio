@@ -4,10 +4,13 @@ import {
   MockImageConfigSchema,
   MockLLMConfigSchema,
   OpenAICompatConfigSchema,
+  QWEN_MODELS,
+  QwenConfigSchema,
   createDeepSeekAdapter,
   createMockImageAdapter,
   createMockLLMAdapter,
   createOpenAICompatAdapter,
+  createQwenAdapter,
   createRegistry,
   type AdapterMeta,
   type AnyAdapter,
@@ -18,8 +21,10 @@ import {
 export interface ProviderField {
   key: string;
   label: string;
-  type: 'text' | 'password' | 'number';
+  type: 'text' | 'password' | 'number' | 'select';
   placeholder?: string;
+  /** type=select 时的候选项（源自 schema 枚举） */
+  options?: readonly string[];
 }
 
 /** 可配置的适配器类别（BYOK 目录）。新增服务 = 在此登记 + adapters 包提供实现 */
@@ -73,8 +78,22 @@ export const PROVIDERS: ProviderSpec[] = [
     fields: [
       { key: 'apiKey', label: 'API Key', type: 'password' },
       { key: 'model', label: '模型名', type: 'text', placeholder: 'deepseek-chat' },
+      { key: 'baseUrl', label: 'API Base（可选覆盖）', type: 'text', placeholder: 'https://api.deepseek.com' },
     ],
     create: (config) => createDeepSeekAdapter(DeepSeekConfigSchema.parse(config)),
+  },
+  {
+    id: 'qwen',
+    kind: 'llm',
+    displayName: '通义千问（Qwen）',
+    description: '阿里云百炼 DashScope OpenAI 兼容模式，只需填 API Key。',
+    optionalConfig: false,
+    schema: QwenConfigSchema,
+    fields: [
+      { key: 'apiKey', label: 'API Key', type: 'password' },
+      { key: 'model', label: '模型', type: 'select', options: QWEN_MODELS, placeholder: 'qwen-plus' },
+    ],
+    create: (config) => createQwenAdapter(QwenConfigSchema.parse(config)),
   },
   {
     id: 'mock-image',
