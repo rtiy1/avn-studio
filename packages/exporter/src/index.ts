@@ -33,6 +33,7 @@ export { defaultTargetRegistry } from './bundle.js';
 export { TargetRegistry } from './targets/registry.js';
 export { h5Target } from './targets/h5.js';
 export { webgalTarget } from './targets/webgal.js';
+export { renpyTarget } from './targets/renpy.js';
 export type { ExportTarget, ExportTargetOptions } from './targets/types.js';
 export { compileProjectInput, collectProjectIssues } from './compile-core.js';
 export type { ChapterInput, ProjectInput, CompileCoreOutput } from './compile-core.js';

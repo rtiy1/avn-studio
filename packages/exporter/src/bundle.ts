@@ -3,6 +3,7 @@ import type { GraphIssue } from '@avn-studio/core';
 import type { CompiledStory } from '@avn-studio/player';
 import { h5Target, resolvePlayerBundle } from './targets/h5.js';
 import { webgalTarget } from './targets/webgal.js';
+import { renpyTarget } from './targets/renpy.js';
 import { TargetRegistry } from './targets/registry.js';
 import type { ExportResult } from './targets/types.js';
 
@@ -27,6 +28,7 @@ export interface BundleContext {
 export const defaultTargetRegistry = new TargetRegistry();
 defaultTargetRegistry.register(h5Target);
 defaultTargetRegistry.register(webgalTarget);
+defaultTargetRegistry.register(renpyTarget);
 
 /**
  * 组装导出产物（技术方案 §3.4 bundle / §6.1 插槽式目标）：
