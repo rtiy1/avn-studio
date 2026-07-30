@@ -8,6 +8,7 @@ export type PageId =
   | 'preview'
   | 'workshop'
   | 'export'
+  | 'git'
   | 'settings';
 
 interface UiState {

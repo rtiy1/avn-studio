@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { useProjectStore } from './stores/projectStore';
 import { useUiStore, type PageId } from './stores/uiStore';
 import { ProjectListPage } from './features/project/ProjectListPage';
@@ -10,6 +11,8 @@ import { WorkshopPage } from './features/workshop/WorkshopPage';
 import { ExportPage } from './features/export/ExportPage';
 import { Empty } from './shared/ui';
 
+const GitPage = lazy(() => import('./features/git/GitPage'));
+
 const NAV: { id: PageId; label: string; icon: string; needsProject: boolean }[] = [
   { id: 'projects', label: '项目', icon: '📁', needsProject: false },
   { id: 'bible', label: '设定集', icon: '📖', needsProject: true },
@@ -18,6 +21,7 @@ const NAV: { id: PageId; label: string; icon: string; needsProject: boolean }[] 
   { id: 'preview', label: '预览', icon: '▶️', needsProject: true },
   { id: 'workshop', label: '工坊', icon: '🎨', needsProject: true },
   { id: 'export', label: '导出', icon: '📦', needsProject: true },
+  { id: 'git', label: '版本管理', icon: '🔀', needsProject: true },
   { id: 'settings', label: '设置', icon: '⚙️', needsProject: false },
 ];
 
@@ -50,6 +54,12 @@ function PageBody({ page }: { page: PageId }) {
       return <WorkshopPage />;
     case 'export':
       return <ExportPage />;
+    case 'git':
+      return (
+        <Suspense fallback={<Empty text="加载中…" />}>
+          <GitPage />
+        </Suspense>
+      );
     case 'settings':
       return <SettingsPage />;
   }
