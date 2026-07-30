@@ -2,6 +2,7 @@ import { join, resolve } from 'node:path';
 import type { GraphIssue } from '@avn-studio/core';
 import type { CompiledStory } from '@avn-studio/player';
 import { h5Target, resolvePlayerBundle } from './targets/h5.js';
+import { webgalTarget } from './targets/webgal.js';
 import { TargetRegistry } from './targets/registry.js';
 import type { ExportResult } from './targets/types.js';
 
@@ -22,9 +23,10 @@ export interface BundleContext {
   issues: GraphIssue[];
 }
 
-/** 内置目标注册表：默认注册 h5；新导出目标（webgal/renpy/...）在此追加注册 */
+/** 内置目标注册表：默认注册 h5 / webgal；新导出目标（renpy/...）在此追加注册 */
 export const defaultTargetRegistry = new TargetRegistry();
 defaultTargetRegistry.register(h5Target);
+defaultTargetRegistry.register(webgalTarget);
 
 /**
  * 组装导出产物（技术方案 §3.4 bundle / §6.1 插槽式目标）：
