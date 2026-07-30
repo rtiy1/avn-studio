@@ -5,3 +5,8 @@ export * from './llm/deepseek.js';
 export * from './llm/qwen.js';
 export * from './llm/mock.js';
 export * from './image/mock.js';
+export * from './tts/types.js';
+export * from './tts/wav.js';
+export * from './tts/mock.js';
+export * from './tts/cosyvoice.js';
+export * from './tts/gpt-sovits.js';

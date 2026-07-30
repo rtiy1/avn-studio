@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { VoiceInfo } from '@avn-studio/adapters';
 import { useProjectStore } from '../../stores/projectStore';
+import { useRegistry } from '../../stores/settingsStore';
 import { genId, type CharacterEx } from '../../storage/types';
 import { Field, Modal, SectionTitle } from '../../shared/ui';
 
@@ -142,6 +144,7 @@ export function BiblePage() {
                   </p>
                   {c.personality && <p className="mt-0.5 truncate text-xs text-ink-400">性格：{c.personality}</p>}
                   {c.catchphrase && <p className="truncate text-xs text-ink-400">口癖：{c.catchphrase}</p>}
+                  {c.voiceId && <p className="truncate text-xs text-ink-400">声线：{c.voiceId}</p>}
                   {(c.emotionTags?.length ?? 0) > 0 && (
                     <p className="mt-1 flex flex-wrap gap-1">
                       {c.emotionTags!.map((t) => (
@@ -194,9 +197,30 @@ function CharacterModal(props: {
   onSave: (c: CharacterEx) => void;
 }) {
   const assets = useProjectStore((s) => s.assets);
+  const registry = useRegistry();
   const [c, setC] = useState<CharacterEx>(props.character);
   const [tagInput, setTagInput] = useState('');
+  const [voices, setVoices] = useState<VoiceInfo[]>([]);
   const portraitAssets = assets.filter((a) => a.mime.startsWith('image/'));
+
+  // 声线候选：从当前默认 TTS 适配器拉取（未配置/失败时仅支持手输）
+  useEffect(() => {
+    let cancelled = false;
+    try {
+      registry
+        .resolve('tts')
+        .listVoices()
+        .then((list) => {
+          if (!cancelled) setVoices(list);
+        })
+        .catch(() => {});
+    } catch {
+      // 未注册 TTS 适配器
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [registry]);
 
   const set = (patch: Partial<CharacterEx>) => setC((prev) => ({ ...prev, ...patch }));
   const addTag = () => {
@@ -229,6 +253,26 @@ function CharacterModal(props: {
       </Field>
       <Field label="外貌">
         <textarea className="input min-h-[60px] resize-y" value={c.appearance ?? ''} onChange={(e) => set({ appearance: e.target.value })} />
+      </Field>
+      <Field label="声线" hint="配音用 voiceId：从当前 TTS 服务的声线候选选择，或手动输入">
+        <input
+          className="input"
+          list="tts-voice-options"
+          value={c.voiceId ?? ''}
+          placeholder={voices.length > 0 ? '选择或输入声线 id…' : '声线 id（当前 TTS 未提供候选）'}
+          onChange={(e) => {
+            const { voiceId: _v, ...rest } = c;
+            setC(e.target.value ? { ...rest, voiceId: e.target.value } : rest);
+          }}
+        />
+        <datalist id="tts-voice-options">
+          {voices.map((v) => (
+            <option key={v.id} value={v.id}>
+              {v.name}
+              {v.language ? `（${v.language}）` : ''}
+            </option>
+          ))}
+        </datalist>
       </Field>
       <Field label="情绪标签" hint="对白可标注情绪；也是立绘表情候选">
         <div className="flex flex-wrap items-center gap-1.5">

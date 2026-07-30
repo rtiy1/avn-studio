@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { AdapterMeta, ImageGenAdapter, LLMAdapter } from '@avn-studio/adapters';
+import type { AdapterMeta, ImageGenAdapter, LLMAdapter, TTSAdapter } from '@avn-studio/adapters';
 import { useRegistry, useSettingsStore } from '../../stores/settingsStore';
 import { PROVIDERS, type ProviderSpec } from '../../services/adapter-catalog';
 import { Badge, SectionTitle } from '../../shared/ui';
@@ -99,6 +99,9 @@ function ProviderCard({ spec }: { spec: ProviderSpec }) {
       } else if (spec.kind === 'image') {
         const result = await (adapter as ImageGenAdapter).generate({ prompt: '连通测试', size: { w: 64, h: 64 } });
         setTest({ status: 'ok', message: `返回 ${result.images.length} 张图片` });
+      } else if (spec.kind === 'tts') {
+        const voices = await (adapter as TTSAdapter).listVoices();
+        setTest({ status: 'ok', message: `返回 ${voices.length} 个声线` });
       } else {
         setTest({ status: 'ok' });
       }
