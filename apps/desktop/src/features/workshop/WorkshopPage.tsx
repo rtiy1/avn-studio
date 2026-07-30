@@ -4,6 +4,8 @@ import { useProjectStore } from '../../stores/projectStore';
 import { useRegistry } from '../../stores/settingsStore';
 import { genId, type AssetRecord } from '../../storage/types';
 import { Badge, Field, SectionTitle } from '../../shared/ui';
+import { CgGenerator } from './CgGenerator';
+import { extOf, isCgAsset, slug } from './cg';
 
 type ArtKind = 'portrait' | 'background';
 
@@ -12,20 +14,7 @@ const KIND_PRESET: Record<ArtKind, { label: string; dir: string; size: { w: numb
   background: { label: '场景背景', dir: 'assets/backgrounds', size: { w: 1024, h: 576 } },
 };
 
-/** 素材路径安全段：仅保留字母数字与连字符 */
-function slug(s: string): string {
-  const cleaned = s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  return cleaned || genId('img').slice(4);
-}
-
-function extOf(mime: string): string {
-  if (mime.includes('svg')) return 'svg';
-  if (mime.includes('webp')) return 'webp';
-  if (mime.includes('jpeg')) return 'jpg';
-  return 'png';
-}
-
-/** 工坊：立绘/背景生成（默认 ImageGen 适配器）→ 素材库 → 角色卡/场景引用 */
+/** 工坊：立绘/背景/CG 生成（默认 ImageGen 适配器）→ 素材库 → 角色卡/剧本引用 */
 export function WorkshopPage() {
   const current = useProjectStore((s) => s.current);
   const assets = useProjectStore((s) => s.assets);
@@ -43,6 +32,7 @@ export function WorkshopPage() {
   }, [registry]);
 
   const [kind, setKind] = useState<ArtKind>('portrait');
+  const [panel, setPanel] = useState<'art' | 'cg'>('art');
   const [prompt, setPrompt] = useState('');
   const [count, setCount] = useState(1);
   const [characterId, setCharacterId] = useState('');
@@ -104,6 +94,26 @@ export function WorkshopPage() {
       {/* ---- 生成表单 ---- */}
       <aside className="w-80 shrink-0 overflow-y-auto border-r border-ink-800 bg-ink-900/50 p-4">
         <SectionTitle>生成</SectionTitle>
+        <div className="mb-3 flex rounded-md border border-ink-700 p-0.5 text-xs">
+          {(
+            [
+              ['art', '立绘/背景'],
+              ['cg', 'CG 事件图'],
+            ] as const
+          ).map(([p, label]) => (
+            <button
+              key={p}
+              className={`flex-1 rounded px-2 py-1 ${panel === p ? 'bg-accent-500/20 text-accent-400' : 'text-ink-300 hover:text-ink-100'}`}
+              onClick={() => setPanel(p)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {panel === 'cg' ? (
+          <CgGenerator />
+        ) : (
+          <>
         <p className="mb-3 text-xs text-ink-400">适配器：{imageGen ? imageGen.meta.displayName : '未配置（去设置页）'}</p>
 
         <Field label="类型">
@@ -198,6 +208,8 @@ export function WorkshopPage() {
             ))}
           </div>
         )}
+          </>
+        )}
       </aside>
 
       {/* ---- 素材库 ---- */}
@@ -205,7 +217,8 @@ export function WorkshopPage() {
         <SectionTitle>素材库（{assets.length}）</SectionTitle>
         <p className="mb-4 text-xs text-ink-400">
           引用方式：角色卡在「设定集」页绑定立绘；场景背景在剧本「指示」行写 <code className="rounded bg-ink-800 px-1">bg 路径</code>
-          ；立绘演出写 <code className="rounded bg-ink-800 px-1">show 角色id center 表情</code>。
+          ；立绘演出写 <code className="rounded bg-ink-800 px-1">show 角色id center 表情</code>；CG 事件图写{' '}
+          <code className="rounded bg-ink-800 px-1">showCG 路径</code>（全屏展示，点击关闭）。
         </p>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
           {assets.map((a) => {
@@ -219,7 +232,12 @@ export function WorkshopPage() {
                 ) : (
                   <img src={a.dataUrl} alt={a.path} className="h-32 w-full rounded bg-ink-950 object-contain" />
                 )}
-                <p className="mt-2 break-all font-mono text-[10px] text-ink-300">{a.path}</p>
+                <p className="mt-2 break-all font-mono text-[10px] text-ink-300">
+                  {isCgAsset(a.path) && (
+                    <span className="mr-1 rounded border border-accent-500/40 px-1 text-[9px] text-accent-400">CG</span>
+                  )}
+                  {a.path}
+                </p>
                 {usedBy.length > 0 && (
                   <p className="mt-1 text-[10px] text-emerald-300">被引用：{usedBy.map((c) => c.name).join('、')}</p>
                 )}

@@ -36,7 +36,7 @@ export function patchPerform(line: DialogueLine, patch: PerformPatch): DialogueL
 export function performCount(perform?: Perform): number {
   if (!perform) return 0;
   // bgmLoop / transition 是附属开关，不单独计数
-  const keys: (keyof Perform)[] = ['position', 'expression', 'enter', 'exit', 'bg', 'bgm', 'sfx'];
+  const keys: (keyof Perform)[] = ['position', 'expression', 'enter', 'exit', 'bg', 'bgm', 'sfx', 'cg'];
   return keys.filter((k) => perform[k] !== undefined).length;
 }
 
@@ -52,5 +52,6 @@ export function performSummary(perform?: Perform): string[] {
   if (perform.bg !== undefined) chips.push(`背景 ${base(perform.bg)}${perform.transition ? `·${perform.transition}` : ''}`);
   if (perform.bgm !== undefined) chips.push(`BGM ${base(perform.bgm)}${perform.bgmLoop === false ? '·单次' : ''}`);
   if (perform.sfx !== undefined) chips.push(`SFX ${base(perform.sfx)}`);
+  if (perform.cg !== undefined) chips.push(`CG ${base(perform.cg)}`);
   return chips;
 }

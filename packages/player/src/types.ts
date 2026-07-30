@@ -19,6 +19,7 @@ export interface Perform {
   sfx?: string;
   transition?: string; // instant|fade|dissolve
   voice?: string; // 已生成配音的音频资产路径
+  cg?: string; // CG 事件图资产路径（全屏覆盖展示）
 }
 
 export type Line =

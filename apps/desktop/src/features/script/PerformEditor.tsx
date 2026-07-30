@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useProjectStore } from '../../stores/projectStore';
 import { genId, type AssetRecord, type CharacterEx } from '../../storage/types';
+import { isCgAsset } from '../workshop/cg';
 import {
   ENTER_OPTIONS,
   EXIT_OPTIONS,
@@ -31,6 +32,8 @@ export function PerformEditor(props: {
   const audios = assets.filter((a) => a.mime.startsWith('audio/'));
   // 背景优先列 assets/backgrounds/ 下的素材，其余图片殿后
   const bgImages = [...images].sort((a, b) => Number(b.path.includes('backgrounds')) - Number(a.path.includes('backgrounds')));
+  // CG 事件图：assets/cg/ 目录约定（工坊「CG 事件图」页生成）
+  const cgImages = images.filter((a) => isCgAsset(a.path));
 
   // 表情建议：角色卡情绪标签 ∪ 已绑定的立绘表情名
   const expressionHints = [
@@ -125,6 +128,16 @@ export function PerformEditor(props: {
       {/* 音效 */}
       <PerformRow label="音效 SFX">
         <AssetSelect value={perform.sfx} assets={audios} placeholder="（无音效）" onChange={(v) => set({ sfx: v })} />
+      </PerformRow>
+
+      {/* CG 事件图（全屏覆盖展示，点击关闭） */}
+      <PerformRow label="CG 事件图">
+        <AssetSelect
+          value={perform.cg}
+          assets={cgImages}
+          placeholder="（不显示 CG）"
+          onChange={(v) => set({ cg: v })}
+        />
       </PerformRow>
 
       <p className="pt-1 text-[10px] text-ink-400">
