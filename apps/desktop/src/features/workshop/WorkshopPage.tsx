@@ -212,7 +212,13 @@ export function WorkshopPage() {
             const usedBy = current.characters.filter((c) => Object.values(c.portraits ?? {}).includes(a.path));
             return (
               <div key={a.path} className="card p-2">
-                <img src={a.dataUrl} alt={a.path} className="h-32 w-full rounded bg-ink-950 object-contain" />
+                {a.mime.startsWith('audio/') ? (
+                  <div className="flex h-32 w-full items-center justify-center rounded bg-ink-950">
+                    <audio controls src={a.dataUrl} className="w-full px-2" />
+                  </div>
+                ) : (
+                  <img src={a.dataUrl} alt={a.path} className="h-32 w-full rounded bg-ink-950 object-contain" />
+                )}
                 <p className="mt-2 break-all font-mono text-[10px] text-ink-300">{a.path}</p>
                 {usedBy.length > 0 && (
                   <p className="mt-1 text-[10px] text-emerald-300">被引用：{usedBy.map((c) => c.name).join('、')}</p>

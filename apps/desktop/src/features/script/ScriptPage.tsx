@@ -14,6 +14,7 @@ import {
   type RewriteInstruction,
 } from '../../services/script-ai';
 import { useRegistry } from '../../stores/settingsStore';
+import { dubScene, type DubProgress } from '../../services/tts-service';
 import { SectionTitle } from '../../shared/ui';
 
 /** 剧本工作区：章节/场景树 + 场景 Line 块编辑 + AI 面板（续写/改写/分支建议） */
@@ -376,7 +377,7 @@ function LineBlock(props: {
 
 // ---------------- AI 面板 ----------------
 
-type AiMode = 'continue' | 'rewrite' | 'branch';
+type AiMode = 'continue' | 'rewrite' | 'branch' | 'dub';
 
 const REWRITE_OPTIONS: { label: string; instruction: RewriteInstruction }[] = [
   { label: '轻松日常', instruction: { kind: 'tone', value: 'casual' } },
@@ -394,6 +395,7 @@ function AiPanel(props: {
 }) {
   const current = useProjectStore((s) => s.current);
   const update = useProjectStore((s) => s.update);
+  const addAsset = useProjectStore((s) => s.addAsset);
   const registry = useRegistry();
 
   const [mode, setMode] = useState<AiMode>('continue');
@@ -405,6 +407,8 @@ function AiPanel(props: {
   const [resultLines, setResultLines] = useState<Line[] | null>(null);
   const [suggestions, setSuggestions] = useState<BranchSuggestion[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dubProgress, setDubProgress] = useState<DubProgress | null>(null);
+  const [dubDone, setDubDone] = useState<number | null>(null);
 
   const scene = current?.chapters.find((c) => c.id === props.chapterId)?.scenes.find((s) => s.id === props.sceneId);
   const characters = current?.characters ?? [];
@@ -412,6 +416,14 @@ function AiPanel(props: {
   const llm = useMemo(() => {
     try {
       return registry.resolve('llm');
+    } catch {
+      return null;
+    }
+  }, [registry]);
+
+  const tts = useMemo(() => {
+    try {
+      return registry.resolve('tts');
     } catch {
       return null;
     }
@@ -457,6 +469,25 @@ function AiPanel(props: {
       setSuggestions(await suggestBranches(llm!, ctx(), branchCount, onDelta));
     });
 
+  /** 配音：逐行合成写入素材库，完成后把音频路径回填到 perform.voice */
+  const handleDub = (only?: number[]) =>
+    run(async () => {
+      setDubDone(null);
+      setDubProgress(null);
+      const outcomes = await dubScene(tts!, scene, characters, addAsset, {
+        ...(only ? { only } : {}),
+        onProgress: setDubProgress,
+      });
+      mutateLines((lines) => {
+        for (const { lineIndex, path } of outcomes) {
+          const line = lines[lineIndex];
+          if (line?.type === 'dialogue') line.perform = { ...line.perform, voice: path };
+        }
+      });
+      setDubDone(outcomes.length);
+      setDubProgress(null);
+    });
+
   const mutateLines = (fn: (lines: Line[]) => void) => {
     update((d) => {
       const s = d.chapters.find((c) => c.id === props.chapterId)?.scenes.find((x) => x.id === props.sceneId);
@@ -493,6 +524,7 @@ function AiPanel(props: {
             ['continue', '续写'],
             ['rewrite', '改写'],
             ['branch', '分支'],
+            ['dub', '配音'],
           ] as const
         ).map(([m, label]) => (
           <button
@@ -506,7 +538,9 @@ function AiPanel(props: {
       </div>
 
       <p className="mb-3 text-xs text-ink-400">
-        模型：{llm ? llm.meta.displayName : '未配置（去设置页）'}
+        {mode === 'dub'
+          ? `TTS：${tts ? tts.meta.displayName : '未配置（去设置页）'}`
+          : `模型：${llm ? llm.meta.displayName : '未配置（去设置页）'}`}
       </p>
 
       {mode === 'continue' && (
@@ -560,6 +594,42 @@ function AiPanel(props: {
             {busy ? '生成中…' : '生成分支建议'}
           </button>
           <p className="text-xs text-ink-400">建议可在节点图中手动落地为 choice 节点。</p>
+        </div>
+      )}
+
+      {mode === 'dub' && (
+        <div className="space-y-2">
+          <button
+            className="btn-primary w-full"
+            disabled={busy || !tts || props.selected.size === 0}
+            onClick={() => void handleDub([...props.selected])}
+          >
+            {busy ? '合成中…' : `配音所选 ${props.selected.size} 行`}
+          </button>
+          <button className="btn-secondary w-full" disabled={busy || !tts} onClick={() => void handleDub()}>
+            {busy ? '合成中…' : '全场景对白配音'}
+          </button>
+          {dubProgress && dubProgress.total > 0 && (
+            <div>
+              <div className="h-1.5 w-full overflow-hidden rounded bg-ink-800">
+                <div
+                  className="h-full rounded bg-accent-500 transition-all"
+                  style={{ width: `${Math.round((dubProgress.done / dubProgress.total) * 100)}%` }}
+                />
+              </div>
+              <p className="mt-1 text-xs text-ink-400">
+                {dubProgress.done}/{dubProgress.total}
+                {dubProgress.current ? ` · ${dubProgress.current.text.slice(0, 16)}…` : ''}
+              </p>
+            </div>
+          )}
+          {busy && dubProgress?.total === 0 && <p className="text-xs text-amber-300">没有可配音的对白行。</p>}
+          {dubDone !== null && !busy && (
+            <p className="text-xs text-emerald-300">
+              {dubDone > 0 ? `完成 ${dubDone} 行配音，音频已入素材库并回填到演出字段。` : '没有可配音的行（需 dialogue 行且角色已绑定声线）。'}
+            </p>
+          )}
+          <p className="text-xs text-ink-400">声线在「设定集」角色卡绑定；预览时自动播放对白配音。</p>
         </div>
       )}
 
