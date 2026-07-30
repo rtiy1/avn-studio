@@ -12,7 +12,9 @@
   "scripts": {
     "build": "pnpm -r run build",
     "test": "pnpm -r run build && pnpm -r run test",
-    "typecheck": "pnpm -r run typecheck"
+    "typecheck": "pnpm -r run typecheck",
+    "tauri": "cd apps/desktop && pnpm tauri",
+    "release": "echo 'Push a v* tag to trigger release workflow'"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

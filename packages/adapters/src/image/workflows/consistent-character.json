@@ -1,0 +1,15 @@
+{
+  "id": "consistent-character",
+  "name": "Consistent Character Generation",
+  "nodes": {
+    "LoadImage_reference": { "class_type": "LoadImage", "inputs": { "image": "" } },
+    "IPAdapter": { "class_type": "IPAdapterApply", "inputs": { "weight": 0.8 } },
+    "KSampler": { "class_type": "KSampler", "inputs": { "seed": 0, "steps": 25, "cfg": 7, "sampler_name": "euler", "scheduler": "normal" } },
+    "CheckpointLoaderSimple": { "class_type": "CheckpointLoaderSimple", "inputs": { "ckpt_name": "model.safetensors" } },
+    "CLIPTextEncode_positive": { "class_type": "CLIPTextEncode", "inputs": { "text": "" } },
+    "CLIPTextEncode_negative": { "class_type": "CLIPTextEncode", "inputs": { "text": "" } },
+    "EmptyLatentImage": { "class_type": "EmptyLatentImage", "inputs": { "width": 512, "height": 768, "batch_size": 1 } },
+    "VAEDecode": { "class_type": "VAEDecode", "inputs": {} },
+    "SaveImage": { "class_type": "SaveImage", "inputs": { "filename_prefix": "avn_character" } }
+  }
+}

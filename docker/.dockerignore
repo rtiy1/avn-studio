@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+**/dist
+**/.turbo
+.git
+.gitignore
+*.md
+docker-compose.yml
+.dockerignore
+.env
+.env.*
+src-tauri

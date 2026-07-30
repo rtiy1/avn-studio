@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#355c7d"/>
+      <stop offset="0.6" stop-color="#6c5b7b"/>
+      <stop offset="1" stop-color="#c06c84"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#dusk)"/>
+  <circle cx="1020" cy="180" r="70" fill="#ffd479" opacity="0.9"/>
+  <rect x="0" y="560" width="1280" height="160" fill="#2a3a4a"/>
+  <g stroke="#9fb3c8" stroke-width="6" opacity="0.9">
+    <line x1="0" y1="560" x2="1280" y2="560"/>
+    <line x1="80" y1="560" x2="80" y2="470"/>
+    <line x1="280" y1="560" x2="280" y2="470"/>
+    <line x1="480" y1="560" x2="480" y2="470"/>
+    <line x1="680" y1="560" x2="680" y2="470"/>
+    <line x1="880" y1="560" x2="880" y2="470"/>
+    <line x1="1080" y1="560" x2="1080" y2="470"/>
+    <line x1="0" y1="470" x2="1280" y2="470"/>
+  </g>
+  <text x="640" y="680" fill="#fff" font-size="28" font-family="sans-serif" text-anchor="middle" opacity="0.7">天台（占位背景）</text>
+</svg>

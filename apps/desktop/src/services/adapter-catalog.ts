@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  ComfyUIConfigSchema,
   CosyVoiceConfigSchema,
   DeepSeekConfigSchema,
   GPTSoVITSConfigSchema,
@@ -9,6 +10,7 @@ import {
   OpenAICompatConfigSchema,
   QWEN_MODELS,
   QwenConfigSchema,
+  createComfyUIAdapter,
   createCosyVoiceAdapter,
   createDeepSeekAdapter,
   createGPTSoVITSAdapter,
@@ -113,6 +115,20 @@ export const PROVIDERS: ProviderSpec[] = [
       { key: 'foreground', label: '文字颜色', type: 'text', placeholder: '#eceff4' },
     ],
     create: (config) => createMockImageAdapter(MockImageConfigSchema.parse(config)),
+  },
+  {
+    id: 'comfyui',
+    kind: 'image',
+    displayName: 'ComfyUI（本地部署）',
+    description: '本地 ComfyUI 深度集成：文生图、表情差分、角色一致性工作流。默认 http://localhost:8188。',
+    optionalConfig: false,
+    schema: ComfyUIConfigSchema,
+    fields: [
+      { key: 'baseUrl', label: '服务地址', type: 'text', placeholder: 'http://localhost:8188' },
+      { key: 'defaultWorkflow', label: '默认工作流', type: 'select', options: ['txt2img', 'img2img-expression', 'consistent-character'] },
+      { key: 'workflowTemplate', label: '自定义工作流路径（可选）', type: 'text', placeholder: '/path/to/workflow.json' },
+    ],
+    create: (config) => createComfyUIAdapter(ComfyUIConfigSchema.parse(config)),
   },
   {
     id: 'mock-tts',
